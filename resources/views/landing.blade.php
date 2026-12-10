@@ -1,14 +1,4 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>LSU</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: #fff; min-height: 100vh; }
-    </style>
-</head>
-<body>
-</body>
-</html>
+@extends('layouts.app')
+
+@section('content')
+@endsection
