@@ -10,6 +10,10 @@
     <p class="subtitle">Crée ton compte en quelques questions.</p>
 
     <div class="card">
+        @if (session()->has(\App\Http\Controllers\QuestionnaireController::SESSION))
+        <div class="alert alert-success">Plus qu'une étape : ton résultat au questionnaire t'attend juste après.</div>
+        @endif
+
         @if ($errors->any())
         <div class="alert alert-error">Certaines réponses sont à corriger.</div>
         @endif

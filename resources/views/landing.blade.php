@@ -403,7 +403,7 @@
 
     {{-- Appel à l'action --}}
     <div class="container cta-wrap">
-        <a href="#especes" class="cta">
+        <a href="{{ route('questionnaire') }}" class="cta" data-open-quiz aria-haspopup="dialog">
             Découvrir l'espèce qui vous correspond
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h14M13 6l6 6-6 6" />
@@ -474,5 +474,150 @@
             </div>
         </div>
     </section>
+
+    {{-- Questionnaire : s'ouvre par-dessus la landing, le résultat s'affiche au même endroit --}}
+    <dialog class="quiz-dialog" id="quiz-dialog" aria-labelledby="quiz-dialog-title">
+        <button type="button" class="quiz-close" data-close aria-label="Fermer le questionnaire">&times;</button>
+        <div class="quiz-step" data-quiz-form>
+            @include('questionnaire._form')
+        </div>
+        <div class="quiz-step" data-quiz-result hidden aria-live="polite"></div>
+    </dialog>
+
+    {{-- Confirmation avant d'abandonner le questionnaire --}}
+    <dialog class="confirm-dialog" id="quiz-confirm" aria-labelledby="quiz-confirm-title" aria-describedby="quiz-confirm-text">
+        <h3 id="quiz-confirm-title">Voulez-vous vraiment annuler votre démarche ?</h3>
+        <p id="quiz-confirm-text">Vos réponses ne seront pas conservées.</p>
+        <div class="confirm-actions">
+            <button type="button" class="btn btn-outline" data-confirm-quit>Oui, annuler</button>
+            <button type="button" class="btn" data-confirm-stay autofocus>Non, continuer</button>
+        </div>
+    </dialog>
 </main>
 @endsection
+
+@push('styles')
+<style>
+    .quiz-dialog {
+        width: min(720px, 94vw); max-height: 90vh; margin: auto;
+        border: none; border-radius: 24px; padding: 40px 32px 32px;
+        box-shadow: 0 30px 80px -30px rgba(20, 33, 61, .6);
+        overflow-y: auto; overscroll-behavior: contain;
+    }
+    .quiz-dialog::backdrop { background: rgba(20, 33, 61, .55); backdrop-filter: blur(2px); }
+    .quiz-dialog[open] { animation: quiz-in .2s ease-out; }
+    @keyframes quiz-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .quiz-close {
+        position: absolute; top: 14px; right: 16px; width: 38px; height: 38px; border-radius: 50%;
+        border: none; background: var(--sky); color: var(--ink); font-size: 1.6rem; line-height: 1; cursor: pointer;
+    }
+    .quiz-close:hover { background: var(--sky-2); }
+    .quiz-dialog .quiz-head h2 { padding: 0 30px; }
+    .quiz-loading { opacity: .5; pointer-events: none; }
+    body.quiz-open { overflow: hidden; }
+
+    .confirm-dialog {
+        width: min(420px, 90vw); margin: auto; border: none; border-radius: 20px;
+        padding: 28px; text-align: center;
+        box-shadow: 0 30px 80px -30px rgba(20, 33, 61, .7);
+    }
+    .confirm-dialog::backdrop { background: rgba(20, 33, 61, .35); }
+    .confirm-dialog[open] { animation: quiz-in .15s ease-out; }
+    .confirm-dialog h3 { font-size: 1.2rem; margin-bottom: 8px; }
+    .confirm-dialog p { color: var(--muted); margin-bottom: 22px; }
+    .confirm-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    @media (max-width: 560px) { .quiz-dialog { padding: 36px 16px 20px; } }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+(function () {
+    var dialog = document.getElementById('quiz-dialog');
+    var formStep = dialog.querySelector('[data-quiz-form]');
+    var resultStep = dialog.querySelector('[data-quiz-result]');
+    var form = formStep.querySelector('form');
+    var quiz = window.LsuQuiz.init(form);
+    dialog.querySelector('.quiz-head h2').id = 'quiz-dialog-title';
+
+    function open(e) {
+        if (e) e.preventDefault();
+        dialog.showModal();
+        document.body.classList.add('quiz-open');
+    }
+    function close() { dialog.close(); }
+    function restart() {
+        quiz.reset();
+        resultStep.hidden = true;
+        resultStep.innerHTML = '';
+        formStep.hidden = false;
+        dialog.scrollTop = 0;
+    }
+
+    document.querySelectorAll('[data-open-quiz]').forEach(function (btn) { btn.addEventListener('click', open); });
+    dialog.addEventListener('close', function () { document.body.classList.remove('quiz-open'); });
+    // Un clic en dehors de la fenêtre ne la ferme pas : seuls le × et Échap ferment le questionnaire.
+
+    // Confirmation avant d'abandonner : demandée tant que le résultat n'est pas affiché.
+    var confirmBox = document.getElementById('quiz-confirm');
+    function askClose() {
+        if (formStep.hidden) { close(); return; }
+        confirmBox.showModal();
+    }
+    confirmBox.querySelector('[data-confirm-stay]').addEventListener('click', function () { confirmBox.close(); });
+    confirmBox.querySelector('[data-confirm-quit]').addEventListener('click', function () {
+        confirmBox.close();
+        close();
+        restart(); // la prochaine ouverture repart de zéro
+    });
+
+    // Échap sur le questionnaire : on demande confirmation au lieu de fermer directement.
+    dialog.addEventListener('cancel', function (e) { e.preventDefault(); askClose(); });
+
+    dialog.addEventListener('click', function (e) {
+        var closer = e.target.closest('[data-close]');
+        if (closer) {
+            if (closer.tagName === 'A') { close(); return; } // lien du résultat : on laisse naviguer
+            e.preventDefault();
+            askClose();
+        }
+        if (e.target.closest('[data-restart]')) { e.preventDefault(); restart(); }
+    });
+
+    // Envoi du questionnaire sans quitter la page : le serveur renvoie le bloc résultat.
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        form.classList.add('quiz-loading');
+        fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json, text/html' },
+            credentials: 'same-origin',
+        })
+            .then(function (res) {
+                if (res.status === 422) {
+                    var m = quiz.missing();
+                    quiz.show(m < 0 ? 0 : m);
+                    throw new Error('incomplet');
+                }
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.text();
+            })
+            .then(function (html) {
+                resultStep.innerHTML = html;
+                formStep.hidden = true;
+                resultStep.hidden = false;
+                dialog.scrollTop = 0;
+            })
+            .catch(function (err) {
+                // En cas de souci réseau ou de session expirée, on bascule sur la version page entière.
+                if (err.message !== 'incomplet') form.submit();
+            })
+            .finally(function () { form.classList.remove('quiz-loading'); });
+    });
+
+    // Lien direct vers la landing avec #questionnaire : ouvre directement la fenêtre.
+    if (location.hash === '#questionnaire') open();
+})();
+</script>
+@endpush

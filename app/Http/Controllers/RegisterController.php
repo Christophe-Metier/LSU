@@ -112,6 +112,7 @@ class RegisterController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('compte')->with('status', 'Bienvenue ! Ton compte est créé.');
+        // Retour vers la page demandée avant l'inscription (ex. : résultat du questionnaire), sinon le compte.
+        return redirect()->intended(route('compte'))->with('status', 'Bienvenue ! Ton compte est créé.');
     }
 }

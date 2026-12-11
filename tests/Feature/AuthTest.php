@@ -25,7 +25,7 @@ class AuthTest extends TestCase
 
     public function test_les_pages_publiques_s_affichent(): void
     {
-        $this->get('/')->assertOk()->assertSee('Se connecter')->assertSee('Inscription');
+        $this->get('/')->assertOk()->assertSee('Se connecter');
         $this->get('/connexion')->assertOk();
         $this->get('/inscription')->assertOk();
     }

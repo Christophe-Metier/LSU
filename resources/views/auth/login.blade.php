@@ -8,6 +8,10 @@
     <p class="subtitle">Content de te revoir.</p>
 
     <div class="card">
+        @if (session()->has(\App\Http\Controllers\QuestionnaireController::SESSION))
+        <div class="alert alert-success">Plus qu'une étape : ton résultat au questionnaire t'attend juste après.</div>
+        @endif
+
         @if ($errors->any())
             <div class="alert alert-error">{{ $errors->first() }}</div>
         @endif

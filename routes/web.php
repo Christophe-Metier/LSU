@@ -2,12 +2,18 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CompteController;
+use App\Http\Controllers\QuestionnaireController;
 use App\Http\Controllers\RegisterController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('landing');
+    return view('landing', QuestionnaireController::donneesFormulaire());
 })->name('landing');
+
+Route::get('/questionnaire', [QuestionnaireController::class, 'show'])->name('questionnaire');
+Route::post('/questionnaire', [QuestionnaireController::class, 'resultat'])->name('questionnaire.resultat');
+Route::get('/questionnaire/mon-resultat', [QuestionnaireController::class, 'monResultat'])
+    ->middleware('auth')->name('questionnaire.mon-resultat');
 
 Route::middleware('guest')->group(function () {
     Route::get('/connexion', [AuthController::class, 'showLogin'])->name('login');
