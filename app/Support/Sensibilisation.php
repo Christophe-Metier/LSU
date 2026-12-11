@@ -19,7 +19,6 @@ class Sensibilisation
         'chien' => [
             'chien_logement' => ['logement', ['appartement' => 'appartement', 'maison_sans_jardin' => 'balcon', 'maison_avec_jardin' => 'jardin']],
             'chien_absence' => ['absence', ['moins_4h' => 'court', '4_8h' => 'moyen', 'plus_8h' => 'long', 'jours' => 'long']],
-            'chien_budget' => ['budget', ['moins_50' => 'petit', '50_100' => 'moyen', '100_150' => 'grand', 'plus_150' => 'grand']],
             'chien_foyer' => ['foyer', null],
         ],
         'chat' => [

@@ -115,6 +115,17 @@
     .race-card.is-top .race-criteres li { background: #fff; }
     .race-criteres .ok { color: #1f6b3a; }
     .race-criteres .ko { color: #9a5b00; }
+    .connaissances-bilan { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; }
+    .connaissances-bilan.ok { background: #e8f6ee; color: #1e7a46; }
+    .connaissances-bilan.moyen { background: #fff6e5; color: #7a4a00; }
+    .connaissances-bilan.ko { background: #fdecea; color: #a93226; }
+    .correction { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .correction li { border-left: 4px solid; border-radius: 8px; padding: 10px 14px; background: var(--sky); }
+    .correction li.juste { border-color: #1e7a46; }
+    .correction li.faux { border-color: #a93226; }
+    .correction p { margin: 0 0 4px; }
+    .correction-question { font-weight: 600; }
+    .correction-explication { color: var(--muted); font-size: .9rem; }
     .recap { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; }
     .recap dt { color: var(--muted); }
     .recap dd { font-weight: 600; text-align: right; }

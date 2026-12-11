@@ -18,6 +18,8 @@ namespace App\Support;
  *       'aide' => 'Texte d\'aide facultatif',
  *       'multiple' => true,                       // facultatif : plusieurs réponses possibles (cases à cocher)
  *       'si' => ['autre_cle' => ['valeur']],      // facultatif : affichée seulement si autre_cle a l'une de ces valeurs
+ *       'bonne' => 'valeur',                      // facultatif : question de connaissances, corrigée dans le résultat
+ *       'explication' => 'Pourquoi c\'est la bonne réponse',
  *       'options' => self::options(['valeur' => 'Texte de la réponse', ...]),
  *   ],
  * Les clés de question doivent être uniques dans tout le fichier (préfixes : chien_, chat_, nac_).
@@ -65,13 +67,13 @@ class Questionnaire
         ];
     }
 
-    /** Questionnaire 1 : Chien */
+    /** Questionnaire 1 : Chien (ordre et embranchements du schéma « version simplifiée ») */
     private static function questionsChien(): array
     {
         return [
             'chien_age' => [
                 'label' => 'Quel âge de chien recherchez-vous ?',
-                'options' => self::options(['chiot' => 'Chiot', 'jeune_adulte' => 'Jeune / Adulte', 'senior' => 'Senior', 'sans_preference' => 'Sans préférence']),
+                'options' => self::options(['chiot' => 'Chiot', 'jeune_adulte' => 'Jeune / Adulte', 'senior' => 'Sénior', 'sans_preference' => 'Sans préférence']),
             ],
             'chien_sexe' => [
                 'label' => 'Avez-vous une préférence concernant le sexe ?',
@@ -90,16 +92,33 @@ class Questionnaire
                 'label' => 'Quelle longueur de poil préférez-vous ?',
                 'options' => self::options(['court' => 'Court', 'long' => 'Long', 'sans_preference' => 'Sans préférence']),
             ],
+            // « Long » → question sur le brossage
             'chien_entretien' => [
-                'label' => 'Quel entretien du pelage êtes-vous prêt(e) à assurer ?',
+                'label' => 'À quelle fréquence faut-il brosser un chien à poils longs pour entretenir correctement son pelage ?',
                 'si' => ['chien_poil' => ['long']],
-                'options' => self::options(['quotidien' => 'Quotidien', 'hebdomadaire' => 'Hebdomadaire', 'occasionnel' => 'Occasionnel']),
+                'bonne' => 'quotidien',
+                'explication' => 'Un chien à poils longs doit généralement être brossé tous les jours afin d\'éviter la formation de nœuds, de retirer les poils morts et de préserver la santé de sa peau. La fréquence peut varier selon la race et la nature du pelage.',
+                'options' => self::options(['hebdomadaire' => 'Une fois / semaine', 'deux_jours' => 'Tous les deux jours', 'quotidien' => 'Quotidiennement', 'mensuel' => 'Une fois / mois']),
             ],
             'chien_temperament' => [
                 'label' => 'Quel tempérament recherchez-vous ?',
-                'aide' => 'Plusieurs réponses possibles',
+                'aide' => 'Sélection multiple',
                 'multiple' => true,
                 'options' => self::options(['calme' => 'Calme', 'joueur' => 'Joueur', 'affectueux' => 'Affectueux', 'independant' => 'Indépendant']),
+            ],
+            // « Joueur » coché → question sur les sorties
+            'chien_sorties' => [
+                'label' => 'Combien de fois par jour faut-il sortir un chien ?',
+                'si' => ['chien_temperament' => ['joueur']],
+                'bonne' => 'trois_quatre',
+                'explication' => 'Un chien doit pouvoir faire ses besoins régulièrement. Plusieurs sorties quotidiennes sont nécessaires, dont de vraies promenades pour se dépenser et découvrir son environnement.',
+                'options' => self::options(['une' => 'Une fois / jour', 'deux' => 'Deux fois / jour', 'trois_quatre' => 'Trois à quatre / jour', 'reclame' => 'Uniquement lorsqu\'il réclame']),
+            ],
+            'chien_foyer' => [
+                'label' => 'Avec qui le chien vivra-t-il ?',
+                'aide' => 'Plusieurs réponses possibles',
+                'multiple' => true,
+                'options' => self::options(['adultes' => 'Adulte(s)', 'enfants' => 'Enfant(s)', 'chats' => 'Chat(s)', 'chiens' => 'Chien(s)']),
             ],
             'chien_logement' => [
                 'label' => 'Dans quel type de logement vivez-vous ?',
@@ -109,23 +128,42 @@ class Questionnaire
                 'label' => 'Combien de temps êtes-vous absent(e) de votre domicile chaque jour ?',
                 'options' => self::options(['moins_4h' => 'Moins de 4 heures', '4_8h' => 'Entre 4 et 8 heures', 'plus_8h' => 'Plus de 8 heures', 'jours' => 'Des jours']),
             ],
-            'chien_foyer' => [
-                'label' => 'Avec qui le chien vivra-t-il ?',
-                'aide' => 'Plusieurs réponses possibles',
-                'multiple' => true,
-                'options' => self::options(['seul' => 'Seul(e)', 'adultes' => 'Adulte(s)', 'enfants' => 'Enfant(s)', 'chats' => 'Chat(s)', 'chiens' => 'Chien(s)']),
+            'chien_repas' => [
+                'label' => 'Combien de fois par jour faut-il nourrir un chien adulte ?',
+                'bonne' => 'deux',
+                'explication' => 'Deux repas par jour sont généralement recommandés pour un chien adulte, avec une ration adaptée à son poids, son âge et son activité.',
+                'options' => self::options(['une' => 'Une fois / jour', 'deux' => 'Deux fois / jour', 'trois_quatre' => 'Trois à quatre / jour', 'reclame' => 'Uniquement lorsqu\'il réclame']),
             ],
-            'chien_budget' => [
-                'label' => 'Quel budget mensuel prévoyez-vous pour votre chien ?',
-                'options' => self::options(['moins_50' => 'Moins de 50 €', '50_100' => 'Entre 50 et 100 €', '100_150' => 'Entre 100 et 150 €', 'plus_150' => 'Plus de 150 €']),
+            'chien_budget_nourriture' => [
+                'label' => 'Quel budget mensuel prévoir pour la nourriture d\'un grand chien ?',
+                'bonne' => '50_100',
+                'explication' => 'Petit chien : 15 à 30 €/mois. Chien moyen : 30 à 60 €/mois. Grand chien : 50 à 100 €/mois, voire davantage.',
+                'options' => self::options(['moins_20' => 'Moins de 20 €', '20_50' => 'Entre 20 et 50 €', '50_100' => 'Entre 50 et 100 €', 'plus_100' => 'Plus de 100 €']),
             ],
             'chien_experience' => [
                 'label' => 'Avez-vous déjà eu un chien ?',
                 'options' => self::options(['oui' => 'Oui', 'non' => 'Non']),
             ],
             'chien_education' => [
-                'label' => 'Comment allez-vous éduquer votre chien ?',
+                'label' => 'Qui va éduquer votre chien ?',
                 'options' => self::options(['moi_meme' => 'Moi-même', 'entourage' => 'Membre de mon entourage', 'educateur' => 'Éducateur']),
+            ],
+            // « Éducateur » → question sur le budget de l'éducateur
+            'chien_budget_educateur' => [
+                'label' => 'Quel budget faut-il prévoir en moyenne pour faire appel à un éducateur canin ?',
+                'si' => ['chien_education' => ['educateur']],
+                'bonne' => '30_60',
+                'explication' => 'Une séance individuelle avec un éducateur canin coûte généralement entre 30 et 60 €, selon le professionnel, la région et le type d\'accompagnement. Les forfaits d\'éducation ou les cours collectifs peuvent avoir des tarifs différents.',
+                'options' => self::options(['10_20' => '10 à 20 € / séance', '30_60' => '30 à 60 € / séance', '100_150' => '100 à 150 € / séance', 'gratuit' => 'Gratuit']),
+            ],
+            'chien_engagement' => [
+                'label' => 'Êtes-vous prêt(e) à accueillir un chien et à vous engager auprès de lui pour toute sa vie ?',
+                'options' => self::options([
+                    'pret' => 'Oui, je suis prêt(e) et j\'ai conscience des responsabilités.',
+                    'questions' => 'Oui, mais j\'ai encore quelques questions.',
+                    'renseigner' => 'Pas totalement, j\'ai encore besoin de me renseigner.',
+                    'pas_conscience' => 'Je n\'avais pas conscience de toutes les responsabilités avant ce questionnaire.',
+                ]),
             ],
         ];
     }
@@ -285,7 +323,9 @@ class Questionnaire
     public static function estPosee(array $question, array $reponses): bool
     {
         foreach ($question['si'] ?? [] as $cle => $valeurs) {
-            if (! in_array($reponses[$cle] ?? null, $valeurs, true)) {
+            // Réponse unique ou choix multiple : il suffit qu'une des réponses attendues soit donnée.
+            $donnees = array_map('strval', array_filter((array) ($reponses[$cle] ?? []), 'is_scalar'));
+            if (! array_intersect($donnees, $valeurs)) {
                 return false;
             }
         }
@@ -335,10 +375,41 @@ class Questionnaire
     {
         $recap = [];
         foreach (self::questionsPosees($reponses) as $cle => $question) {
+            if (isset($question['bonne'])) {
+                continue; // questions de connaissances : corrigées à part (voir connaissances())
+            }
             $choix = (array) $reponses[$cle];
             $recap[$question['label']] = implode(', ', array_map(fn ($v) => $question['options'][$v]['label'], $choix));
         }
 
         return $recap;
+    }
+
+    /**
+     * Correction des questions de connaissances (celles qui ont une 'bonne' réponse).
+     *
+     * @return array{score: int, total: int, details: list<array{question: string, reponse: string, bonneReponse: string, juste: bool, explication: string}>}
+     */
+    public static function connaissances(array $reponses): array
+    {
+        $details = [];
+        foreach (self::questionsPosees($reponses) as $cle => $question) {
+            if (! isset($question['bonne'], $reponses[$cle])) {
+                continue;
+            }
+            $details[] = [
+                'question' => $question['label'],
+                'reponse' => $question['options'][$reponses[$cle]]['label'],
+                'bonneReponse' => $question['options'][$question['bonne']]['label'],
+                'juste' => $reponses[$cle] === $question['bonne'],
+                'explication' => $question['explication'] ?? '',
+            ];
+        }
+
+        return [
+            'score' => count(array_filter($details, fn ($d) => $d['juste'])),
+            'total' => count($details),
+            'details' => $details,
+        ];
     }
 }

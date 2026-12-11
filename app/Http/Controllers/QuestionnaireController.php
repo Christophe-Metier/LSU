@@ -99,6 +99,8 @@ class QuestionnaireController extends Controller
                 'especes' => $especes,
                 'gagnante' => $choix,
                 'recap' => Questionnaire::recapitulatif($reponses),
+                // Correction des questions à bonne réponse (brossage, sorties, repas, budgets…).
+                'connaissances' => Questionnaire::connaissances($reponses),
                 // Une autre espèce correspondrait-elle mieux ? (null sinon)
                 'sensibilisation' => Sensibilisation::pour($choix, $reponses),
             ];

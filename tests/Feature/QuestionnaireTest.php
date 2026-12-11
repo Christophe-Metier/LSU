@@ -134,10 +134,10 @@ class QuestionnaireTest extends TestCase
         $chien = Questionnaire::parcours()['chien']['questions'];
         $chat = Questionnaire::parcours()['chat']['questions'];
 
-        $this->assertCount(12, $chien);
+        $this->assertCount(16, $chien);
         $this->assertCount(11, $chat);
         $this->assertSame('Quel âge de chien recherchez-vous ?', reset($chien)['label']);
-        $this->assertSame('Comment allez-vous éduquer votre chien ?', end($chien)['label']);
+        $this->assertSame('Êtes-vous prêt(e) à accueillir un chien et à vous engager auprès de lui pour toute sa vie ?', end($chien)['label']);
         $this->assertSame('Quel âge de chat recherchez-vous ?', reset($chat)['label']);
         $this->assertSame('Avez-vous déjà eu un chat ?', end($chat)['label']);
     }
@@ -273,17 +273,17 @@ class QuestionnaireTest extends TestCase
 
     public function test_on_previent_quand_un_chat_correspondrait_mieux_qu_un_chien(): void
     {
-        // Appartement, absent 4 à 8 h, seul, budget moyen : profil plutôt « chat ».
+        // Maison sans jardin, absent 4 à 8 h, avec des adultes : profil plutôt « chat ».
         $reponses = $this->reponsesParDefaut('chien', [
-            'chien_logement' => 'appartement', 'chien_absence' => '4_8h',
-            'chien_foyer' => ['seul'], 'chien_budget' => '50_100',
+            'chien_logement' => 'maison_sans_jardin', 'chien_absence' => '4_8h',
+            'chien_foyer' => ['adultes'],
         ]);
 
         $sensibilisation = Sensibilisation::pour('chien', $reponses);
 
         $this->assertSame('chat', $sensibilisation['espece']);
         $this->assertGreaterThan($sensibilisation['pourcentageChoix'], $sensibilisation['pourcentage']);
-        $this->assertContains('Appartement', array_column($sensibilisation['raisons'], 'reponse'));
+        $this->assertContains('Maison sans jardin', array_column($sensibilisation['raisons'], 'reponse'));
 
         $this->post('/questionnaire', $reponses)
             ->assertOk()
@@ -295,7 +295,7 @@ class QuestionnaireTest extends TestCase
     {
         $reponses = $this->reponsesParDefaut('chien', [
             'chien_logement' => 'maison_avec_jardin', 'chien_absence' => 'moins_4h',
-            'chien_foyer' => ['enfants'], 'chien_budget' => 'plus_150',
+            'chien_foyer' => ['enfants'],
         ]);
 
         $this->assertNull(Sensibilisation::pour('chien', $reponses));
@@ -375,5 +375,88 @@ class QuestionnaireTest extends TestCase
             ->assertOk()
             ->assertSee('Vous souhaitez adopter un nac')
             ->assertSee('Une pension ou un pet-sitter NAC');
+    }
+
+    public function test_les_questions_a_bonne_reponse_ont_une_reponse_valide(): void
+    {
+        foreach (Questionnaire::parcours() as $parcours) {
+            foreach ($parcours['questions'] as $cle => $question) {
+                if (isset($question['bonne'])) {
+                    $this->assertArrayHasKey($question['bonne'], $question['options'], $cle);
+                    $this->assertNotEmpty($question['explication'] ?? null, $cle);
+                }
+            }
+        }
+    }
+
+    public function test_les_nouvelles_questions_chien_sont_dans_le_bon_ordre(): void
+    {
+        $cles = array_keys(Questionnaire::parcours()['chien']['questions']);
+        $apres = fn (string $a, string $b) => $this->assertSame(array_search($a, $cles) + 1, array_search($b, $cles), "$b doit suivre $a");
+
+        $apres('chien_temperament', 'chien_sorties');
+        $apres('chien_sorties', 'chien_foyer');
+        $apres('chien_absence', 'chien_repas');
+        $apres('chien_repas', 'chien_budget_nourriture');
+        $apres('chien_education', 'chien_budget_educateur');
+        $this->assertArrayNotHasKey('seul', Questionnaire::parcours()['chien']['questions']['chien_foyer']['options']);
+    }
+
+    public function test_les_reponses_du_chien_sont_corrigees_dans_le_resultat(): void
+    {
+        $reponses = $this->reponsesParDefaut('chien', [
+            'chien_poil' => 'long', 'chien_entretien' => 'quotidien',   // juste
+            'chien_temperament' => ['calme', 'joueur'],                 // « Joueur » → question des sorties
+            'chien_sorties' => 'une',                                   // faux
+            'chien_education' => 'educateur',                           // « Éducateur » → question du budget
+            'chien_repas' => 'deux',                                    // juste
+            'chien_budget_nourriture' => '50_100',                      // juste
+            'chien_budget_educateur' => 'gratuit',                      // faux
+        ]);
+
+        $connaissances = Questionnaire::connaissances($reponses);
+        $this->assertSame(3, $connaissances['score']);
+        $this->assertSame(5, $connaissances['total']);
+
+        $this->post('/questionnaire', $reponses)
+            ->assertOk()
+            ->assertSee('Vos connaissances : 3 / 5')
+            ->assertSee('Trois à quatre / jour')
+            ->assertSee('30 à 60 € / séance');
+
+        // Ces questions ne sont pas répétées dans « Vos réponses ».
+        $this->assertArrayNotHasKey('Combien de fois par jour faut-il sortir un chien ?', Questionnaire::recapitulatif($reponses));
+    }
+
+    public function test_seul_e_n_est_plus_accepte_pour_le_chien(): void
+    {
+        $this->from('/questionnaire')
+            ->post('/questionnaire', $this->reponsesParDefaut('chien', ['chien_foyer' => ['seul']]))
+            ->assertSessionHasErrors('chien_foyer.0');
+    }
+
+    public function test_les_embranchements_du_schema_chien(): void
+    {
+        $poser = fn (array $r) => array_keys(Questionnaire::questionsPosees(['espece' => 'chien'] + $r));
+
+        // Sorties : seulement si « Joueur » est coché (parmi d'autres tempéraments ou seul).
+        $this->assertContains('chien_sorties', $poser(['chien_temperament' => ['calme', 'joueur']]));
+        $this->assertNotContains('chien_sorties', $poser(['chien_temperament' => ['calme', 'affectueux']]));
+
+        // Budget de l'éducateur : seulement si « Éducateur ».
+        $this->assertContains('chien_budget_educateur', $poser(['chien_education' => 'educateur']));
+        $this->assertNotContains('chien_budget_educateur', $poser(['chien_education' => 'moi_meme']));
+
+        // Le budget mensuel général a disparu ; la question d'engagement termine le questionnaire.
+        $this->assertArrayNotHasKey('chien_budget', Questionnaire::parcours()['chien']['questions']);
+        $this->assertSame('chien_engagement', array_key_last(Questionnaire::parcours()['chien']['questions']));
+    }
+
+    public function test_sans_joueur_la_question_des_sorties_n_est_pas_exigee(): void
+    {
+        $reponses = $this->reponsesParDefaut('chien', ['chien_temperament' => ['calme']]);
+        $this->assertArrayNotHasKey('chien_sorties', $reponses);
+
+        $this->post('/questionnaire', $reponses)->assertOk()->assertDontSee('Combien de fois par jour faut-il sortir un chien');
     }
 }

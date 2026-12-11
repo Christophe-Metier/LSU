@@ -97,13 +97,18 @@ window.LsuQuiz = {
 
         function answered(step) { return !!step.querySelector('input:checked'); }
         function chosen() { var c = root.querySelector('input:checked'); return c ? c.value : null; }
-        function valueOf(name) { var c = form.querySelector('input[name="' + name + '"]:checked'); return c ? c.value : null; }
+        // Valeurs cochées d'une question (bouton radio ou cases à cocher « nom[] »).
+        function valuesOf(name) {
+            return Array.prototype.map.call(form.querySelectorAll('input[name="' + name + '"]:checked, input[name="' + name + '[]"]:checked'), function (c) { return c.value; });
+        }
 
         // Question conditionnelle (data-si) : posée seulement si la réponse attendue a été donnée.
         function conditionOk(fs) {
             if (!fs.dataset.si) return true;
             var si = JSON.parse(fs.dataset.si);
-            return Object.keys(si).every(function (cle) { return si[cle].indexOf(valueOf(cle)) > -1; });
+            return Object.keys(si).every(function (cle) {
+                return valuesOf(cle).some(function (v) { return si[cle].indexOf(v) > -1; });
+            });
         }
 
         // Active uniquement les questions posées (parcours choisi + conditions) : les autres ne sont ni affichées ni envoyées.

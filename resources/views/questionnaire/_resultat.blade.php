@@ -98,6 +98,35 @@
     </section>
     @endif
 
+    @if (! empty($connaissances['total']))
+    @php($taux = $connaissances['score'] / $connaissances['total'])
+    <section class="ranking connaissances">
+        <h4>Vos connaissances : {{ $connaissances['score'] }} / {{ $connaissances['total'] }}</h4>
+        <p class="connaissances-bilan {{ $taux >= 0.8 ? 'ok' : ($taux >= 0.5 ? 'moyen' : 'ko') }}">
+            @if ($taux >= 0.8)
+            Bravo, vous connaissez bien les besoins de votre futur compagnon !
+            @elseif ($taux >= 0.5)
+            Pas mal, mais certains points méritent d'être approfondis avant l'adoption.
+            @else
+            Prenez le temps de bien vous renseigner sur ses besoins avant d'adopter.
+            @endif
+        </p>
+        <ol class="correction">
+            @foreach ($connaissances['details'] as $d)
+            <li class="{{ $d['juste'] ? 'juste' : 'faux' }}">
+                <p class="correction-question">{{ $d['juste'] ? '✓' : '✗' }} {{ $d['question'] }}</p>
+                @if ($d['juste'])
+                <p>{{ $d['reponse'] }}</p>
+                @else
+                <p>Votre réponse : <s>{{ $d['reponse'] }}</s><br>Bonne réponse : <strong>{{ $d['bonneReponse'] }}</strong></p>
+                @endif
+                <p class="correction-explication">{{ $d['explication'] }}</p>
+            </li>
+            @endforeach
+        </ol>
+    </section>
+    @endif
+
     <div class="result-actions">
         <a href="{{ route('questionnaire') }}" class="btn btn-outline" data-restart>Refaire le questionnaire</a>
         @guest
