@@ -396,7 +396,7 @@
                 </div>
             </div>
             <div class="hero-visual">
-                <x-photo src="images/chien intro.png" alt="Un chien et un chat" emoji="" />
+                <x-photo src="images/chien-intro.png" alt="Un chien et un chat" emoji="" />
             </div>
         </div>
     </section>
